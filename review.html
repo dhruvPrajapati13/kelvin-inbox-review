@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Kelvin · Inbox review</title>
+<style>
+:root {
+  --ink:#19192e; --text:#414359; --muted:#6d7086; --line:#e6e6ef;
+  --violet:#6044d8; --purple:#5033c3; --lavender:#f2efff; --top:76px;
+  --pad:clamp(24px,3.2vw,60px);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  color:var(--ink); background:white; -webkit-font-smoothing:antialiased;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p {margin:0}
+button,input,textarea,select {font:inherit;color:inherit}
+button,select {cursor:pointer}
+button {display:inline-flex;gap:8px;align-items:center;justify-content:center;padding:0;border:0;background:none;
+  font-weight:550;font-size:14px;transition:color .15s,background .15s,box-shadow .15s,transform .15s}
+button:active {transform:translateY(1px)}
+:focus-visible {outline:3px solid #b5a7fd;outline-offset:2px}
+[hidden],.narrow,.mobile {display:none!important}
+svg {display:block;flex:none}
+.icon {height:18px;width:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row {display:flex;align-items:center;gap:10px}
+.grow {flex:1;min-width:0}
+.muted,time {color:var(--muted)}
+button:disabled {opacity:.35;cursor:default;transform:none}
+.square {width:36px;height:36px;border-radius:9px;color:var(--text);flex:none}
+.square:not(:disabled):hover,.quiet:hover {background:#efedf9;color:var(--purple)}
+.outline {border:1px solid #dddde8;box-shadow:0 1px 2px #27204408}
+.primary {background:linear-gradient(#7657ed,#5b3ad5);color:white;border:1px solid #5e40cd;
+  box-shadow:inset 0 1px #ffffff36,0 2px 4px #4427b225,0 1px 2px #4427b212;
+  border-radius:10px;padding:0 17px;min-height:40px;white-space:nowrap}
+.primary:hover {background:linear-gradient(#6849dc,#5029c9);box-shadow:0 3px 9px #4c31ae36}
+.eyebrow {text-transform:uppercase;font-size:11px;font-weight:650;letter-spacing:1.35px;color:#797b94}
+.All {--accent:#5a3ece;--wash:#e6dfff;--dot:#795dea}
+.Urgent {--accent:#bb353c;--wash:#ffebed;--dot:#ed5458}
+.Review {--accent:#965807;--wash:#fff3db;--dot:#ea9a1c}
+.Drafts {--accent:#08796b;--wash:#dcf7ee;--dot:#14ae90}
+.Related {--accent:#3760bd;--wash:#e8eeff;--dot:#5982e6}
+#shade {display:none}
+.shell {display:grid;grid-template-columns:clamp(216px,17.8vw,280px) minmax(0,1fr);height:100vh;height:100dvh}
+#sidebar {background:linear-gradient(165deg,#f7f6ff 10%,#f1f0fc 75%,#eceafb);display:flex;flex-direction:column;
+  border-right:1px solid #e2e1ef;padding:0 16px 18px;overflow:auto}
+.brand {height:var(--top);flex:none;padding:0 11px;font-size:25px;letter-spacing:-1.2px;font-weight:720;gap:9px}
+.brand>svg:first-child {width:34px;height:37px;filter:drop-shadow(0 2px 2px #5946bb20)}
+#sidebar .eyebrow {margin:32px 14px 14px}
+#tabs {display:grid;gap:5px}
+#tabs button {padding:12px 13px;justify-content:flex-start;gap:12px;color:#44445e;border-radius:10px;font-weight:500;white-space:nowrap}
+#tabs .icon {color:var(--dot);width:19px;height:19px;stroke-width:2}
+#tabs button:hover {background:#eae7fa}
+#tabs [aria-pressed=true] {color:var(--purple);background:#e5e0ff;font-weight:620}
+#tabs span {margin-left:auto;color:#73758c;font-size:13px;font-variant-numeric:tabular-nums}
+#tabs [aria-pressed=true] span {color:var(--purple)}
+#tabs .Urgent span {color:var(--accent)}
+.sidebar-bottom {margin-top:auto;padding-top:28px}
+.art {width:100%;max-width:238px;margin:0 auto -6px}
+.progress {margin:0 3px 21px;background:#ffffffb8;border-radius:15px;border:1px solid #fff;
+  padding:16px;box-shadow:0 3px 12px #43348c07,0 0 0 1px #41318209;font-size:13px}
+.progress strong {font-size:14px;font-weight:600}
+#percent {margin-left:auto;color:var(--violet);font-weight:650}
+.track {height:6px;border-radius:6px;background:#e6e4f4;margin:13px 0 9px;overflow:hidden}
+#fill {height:100%;background:linear-gradient(90deg,#9170ff,#5c39d6);transition:width .25s;border-radius:6px}
+#shortcuts {width:100%;color:#5e5e78;font-size:12.5px;font-weight:500;white-space:nowrap;padding:9px 5px;gap:6px;border-radius:8px}
+kbd {font-weight:500;font-family:inherit;font-size:12px;display:inline-grid;place-items:center;
+  min-width:21px;height:21px;border-radius:5px;border:1px solid #dcdae9;color:#73728a;background:#ffffffa6;padding:0 4px}
+#shortcuts kbd {margin-left:auto}
+main {display:flex;flex-direction:column;min-height:0}
+header {height:var(--top);flex:none;border-bottom:1px solid var(--line);padding:0 clamp(20px,2.4vw,42px);gap:20px!important}
+h1 {font-size:22px;font-weight:650;letter-spacing:-.75px;white-space:nowrap}
+.date,.mode {font-size:13px;color:var(--muted);gap:7px}
+.date {border-left:1px solid #dddde8;padding-left:20px}
+.date .icon,.mode .icon,.metadata .icon {width:16px;height:16px}
+.mode {margin-left:auto}
+#mobileLogo {width:24px;height:25px;margin-right:2px}
+header {position:relative}
+#download {padding:0 15px;height:39px;font-size:13.5px}
+.workspace {display:grid;grid-template-columns:clamp(343px,28vw,490px) minmax(0,1fr);min-height:0;flex:1}
+.inbox {border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.find {padding:20px 19px 16px;gap:9px}
+.search {position:relative;color:#73768d;gap:0}
+.search svg {position:absolute;left:12px}
+.search kbd {position:absolute;right:10px;pointer-events:none}
+#search {width:100%;min-width:0;box-shadow:0 1px 2px #22233805;border:1px solid #e1e1eb;
+  padding:9px 32px 9px 38px;border-radius:10px;background:#fafafd;color:var(--ink);font-size:14px;height:40px}
+#search:focus {background:white;border-color:#9684e5;outline:none;box-shadow:0 0 0 3px #ede8ff}
+#search:focus~kbd,#search:not(:placeholder-shown)~kbd {display:none}
+#search::-webkit-search-cancel-button {cursor:pointer}
+::placeholder {color:#818397;opacity:1}
+.sort {position:relative;height:40px;width:40px}
+.sort:hover {background:var(--lavender);color:var(--violet)}
+.sort:focus-within {outline:2px solid #b5a7fd}
+#sort {position:absolute;inset:0;opacity:0;width:100%}
+.queue-title {justify-content:space-between;margin:3px 22px 10px}
+#filterName {font-size:14px;font-weight:620;letter-spacing:-.15px}
+#results {font-size:12px;color:var(--muted)}
+#list,article,#sidebar {scrollbar-width:thin;scrollbar-color:#d8d7e7 transparent}
+#list {overflow-y:auto;flex:1;min-height:0;padding:0 11px 14px}
+.item {position:relative;width:100%;display:block;text-align:left;min-width:0;padding:16px 12px;border-radius:12px;
+  font-size:13px;font-weight:400}
+.item:not(:first-child):before {content:"";height:1px;position:absolute;inset:0 12px auto;background:var(--line)}
+.item[aria-current=true]:before,.item[aria-current=true]+.item:before,.item:hover:before,.item:hover+.item:before {display:none}
+.item:hover {background:#f8f8fc}
+.item[aria-current=true] {background:#f2efff;box-shadow:inset 0 0 0 1px #d6ccfd}
+.item:focus-visible {outline-offset:-3px}
+.item .row {gap:8px}
+.item strong,.preview {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.item strong {letter-spacing:-.2px;font-size:15px;font-weight:610;flex:1}
+.item time {font-size:12px;font-variant-numeric:tabular-nums}
+.preview {margin:4px 0 11px;color:#67697f;font-size:13px}
+.badge {color:var(--accent);background:var(--wash);display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:560;line-height:1.5;padding:3px 9px;border-radius:7px}
+.badge:before {content:"";width:6px;height:6px;border-radius:50%;background:var(--dot);flex:none}
+.item .badge {font-size:11.5px;padding:2px 8px}
+.item .ref {font:12px ui-monospace,Menlo,Consolas,monospace;color:#72758a}
+.item .status {margin-left:auto;color:#0a957d}
+.item .status .icon {width:16px;height:16px}
+#empty {padding:20px;text-align:center;color:var(--muted)}
+#empty button,#links button,#resetDraft {color:var(--purple);font-size:13px}
+#detail {overflow:auto;min-width:0;overflow-wrap:anywhere}
+.content {max-width:940px;margin:auto;padding:23px var(--pad) 25px;display:flex;flex-direction:column;min-height:100%}
+.navigator {gap:9px;color:var(--muted);font-size:13px}
+.navigator .square {width:31px;height:31px;border-radius:8px}
+#position {margin-left:auto;font-variant-numeric:tabular-nums;margin-right:4px}
+#id {font:13px ui-monospace,Menlo,Consolas,monospace}
+#subject {font-size:clamp(25px,2.05vw,34px);line-height:1.21;letter-spacing:-.9px;font-weight:650;margin:24px 0 12px}
+.metadata {font-size:13px;color:var(--muted);gap:8px;flex-wrap:wrap}
+.sep {height:3px;width:3px;background:#bbbccc;border-radius:50%}
+#body {font-size:16px;line-height:1.7;white-space:pre-wrap;color:#35374a;margin:23px 0}
+#ticket {background:#f8f8fb;border:1px solid #ededf4;border-radius:11px;display:flex;
+  gap:12px 25px;flex-wrap:wrap;padding:13px 16px;align-items:center;color:var(--text);font-size:14px;font-weight:550}
+#ticket.no-match {gap:9px;font-size:13px;font-weight:450;color:var(--muted);padding:0;border:0;background:none}
+#ticket small {display:block;color:var(--muted);font-size:12px;font-weight:400;margin-bottom:2px}
+#links {margin-top:14px;font-size:13px;color:var(--muted);flex-wrap:wrap;gap:6px}
+#links button {padding:2px 8px;border-radius:6px;background:var(--lavender)}
+.callout {margin:26px 0;display:flex;align-items:flex-start;border-radius:15px;padding:20px;gap:14px;
+  background:color-mix(in srgb,var(--wash) 60%,white);border:1px solid color-mix(in srgb,var(--dot) 23%,white)}
+.topic-icon {width:37px;height:37px;border:1px solid color-mix(in srgb,var(--dot) 18%,white);border-radius:11px;
+  background:white;display:grid;place-items:center;color:var(--accent);flex:none;box-shadow:0 2px 4px #27204408}
+.topic-icon svg {width:21px;height:21px}
+#topic {font-size:16px;font-weight:650;letter-spacing:-.3px;color:var(--accent)}
+#reason,#action {color:var(--text);font-size:14px;line-height:1.56}
+#reason {margin-top:2px}
+#action {margin-top:12px}
+#action:before {content:"Next step";display:block;color:var(--ink);font-size:13px;font-weight:630;margin-bottom:2px}
+#editor {margin-bottom:24px}
+#editor label,#editor .icon {color:var(--purple)}
+#editor>.row {justify-content:space-between;margin-bottom:10px;font-weight:620}
+textarea {display:block;width:100%;border:1px solid #dedee9;border-radius:11px;resize:vertical;padding:13px 15px;
+  font-size:14px;color:var(--text);line-height:1.65;box-shadow:0 1px 3px #16182805;min-height:76px}
+textarea:focus {outline:none;border-color:#9886e9;box-shadow:0 0 0 3px #eeeaff}
+footer {border-top:1px solid var(--line);padding-top:23px;margin-top:auto}
+footer h3 {font-size:17px;font-weight:620;letter-spacing:-.35px}
+#pending {margin-left:auto;color:var(--muted);font-size:12px}
+#undo {font-size:12px;color:var(--purple)}
+#decision {display:flex;gap:10px;margin:14px 0 12px}
+#decision button {border:1px solid #dedee9;border-radius:10px;flex:1;min-height:42px;font-weight:550;color:#48495e;
+  box-shadow:0 1px 2px #21224508;white-space:nowrap;font-size:13.5px;padding:0 9px}
+#decision button:nth-child(2) {flex:1.35}
+#decision button .icon {color:var(--accent);width:17px;height:17px}
+#decision button:hover,#decision [aria-pressed=true] {background:var(--wash);color:var(--accent);border-color:var(--dot)}
+#decision [aria-pressed=true] {box-shadow:inset 0 0 0 .5px var(--dot)}
+#note {height:80px}
+.end {margin-top:19px;justify-content:space-between;gap:18px}
+.end small {font-size:12px;color:var(--muted);max-width:310px;line-height:1.55}
+#next {margin-left:auto}
+dialog {padding:26px;max-width:min(410px,92vw);width:100%;color:var(--ink);border:0;border-radius:18px;box-shadow:0 24px 96px #18103430}
+dialog::backdrop,#shade {background:#1b163555;backdrop-filter:blur(4px)}
+dialog .row {justify-content:space-between;padding:10px 0}
+dialog h2 {font-size:20px;letter-spacing:-.5px}
+#toast {position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 18px;box-shadow:0 6px 24px #24213d30;
+  background:#24213d;color:white;font-size:14px;border-radius:11px;z-index:5}
+@media(min-height:940px) {
+  .content {padding-block:34px}
+  #subject {margin-top:32px}
+  .callout {margin:32px 0;padding:24px}
+  #body {margin:27px 0}
+  #note {height:100px}
+}
+@media(max-height:780px) {
+  :root {--top:64px}
+  .content {padding-block:16px}
+  #subject {margin:16px 0 9px}
+  #body {margin:15px 0;font-size:15px}
+  .callout {margin:18px 0;padding:15px}
+  #action {margin-top:8px}
+  footer {padding-top:15px}
+  #decision {margin:10px 0}
+  #note {height:65px;min-height:65px}
+  .end {margin-top:12px}
+  .art {max-width:165px}
+  #sidebar .eyebrow {margin-top:18px}
+  #tabs button {padding-block:10px}
+}
+@media(max-height:675px) {.art {display:none}}
+@media(max-width:1190px) {
+  #sidebar {padding-inline:10px}
+  .workspace {grid-template-columns:310px minmax(0,1fr)}
+  :root {--pad:24px}
+  #decision {gap:6px}
+  #decision button {padding:0 6px;gap:5px;font-size:13px}
+}
+@media(max-width:1040px) {
+  .narrow {display:inline-flex!important}
+  .shell {display:block}
+  main {height:100%}
+  #sidebar {position:fixed;z-index:3;inset:0 auto 0 0;width:252px;display:none;padding-inline:16px}
+  body.menu #sidebar {display:flex}
+  body.menu #shade {display:block;position:fixed;inset:0;z-index:2}
+  #closeMenu {margin-left:auto}
+  header {gap:12px!important;padding-inline:16px 22px}
+  .date {padding-left:14px}
+}
+@media(max-width:800px) {
+  :root {--top:64px;--pad:20px}
+  .workspace {display:block;overflow:hidden}
+  .inbox,article {height:100%}
+  .inbox {border:0}
+  .mobile {display:inline-flex!important}
+  body.reading .inbox,body:not(.reading) article,.date,.mode,#shortcuts,.export-text {display:none!important}
+  #download {margin-left:auto;width:38px;padding:0}
+  header {padding-inline:10px 16px;gap:6px!important}
+  h1 {font-size:19px}
+  #mobileCount {font-size:12px;margin-left:auto;color:var(--muted)}
+  #download {margin-left:6px}
+  header {background:linear-gradient(115deg,#f2efff,white);border-bottom-color:#e6e0fb}
+  header:after {content:"";position:absolute;left:0;bottom:-1px;height:3px;width:var(--progress);background:#7956fa}
+  #mobileCount {font-weight:550;color:var(--violet)}
+  #back {color:var(--purple);font-size:13px;gap:3px}
+  #search,textarea {font-size:16px}
+  .item {padding:16px}
+  .search kbd {display:none}
+  .navigator {gap:6px}
+  .navigator #id {display:none}
+  #subject {margin-top:18px}
+  .callout {padding:16px;gap:11px}
+  #decision button {flex-direction:column;gap:4px;white-space:normal;padding:8px 2px;font-size:12px;line-height:1.25}
+  .end {gap:10px}
+  .end small {font-size:11px}
+  #next {padding:0 12px;font-size:13px}
+  #toast {font-size:13px;white-space:nowrap}
+}
+@media(max-width:360px) {
+  #mobileLogo {display:none!important}
+  #mobileCount {font-size:11px}
+  .navigator {gap:4px}
+  .navigator .badge {font-size:11px}
+  .navigator .square {width:28px}
+}
+@media(min-width:801px) {
+  .Drafts .callout {margin:17px 0;padding:14px 17px}
+  .Drafts #action {margin-top:6px}
+  .Drafts #body {margin:16px 0}
+  .Drafts #subject {margin-top:16px}
+  .Drafts #editor {margin-bottom:18px}
+  #draft {height:96px}
+  .Drafts footer {padding-top:16px}
+  .Drafts #note {height:74px;min-height:70px}
+  .Drafts #decision {margin:10px 0}
+  .Drafts .end {margin-top:13px}
+}
+@media(prefers-reduced-motion:reduce){* {transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13 6 5h12l3 8v6H3zM3 13h5l2 3h4l2-3h5"/></symbol>
+  <symbol id="i-urgent" viewBox="0 0 24 24"><path d="M10.4 4a1.85 1.85 0 0 1 3.2 0l8 14A1.9 1.9 0 0 1 20 21H4a1.9 1.9 0 0 1-1.6-3zM12 9v4m0 3.6v.1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M17 4l3 3M9 15l1-4 8-8a2 2 0 0 1 3 3l-8 8z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l2-2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 20V4L3 8m4-4 4 4M17 4v16l4-4m-4 4-4-4"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 6h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M9 15h6"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+</defs>
+</svg>
+<div class="shell">
+  <div id="shade"></div>
+  <aside id="sidebar" aria-label="Inbox filters">
+    <div class="brand row">
+      <svg viewBox="0 0 38 38" aria-hidden="true">
+        <path fill="#7956fa" d="M1 9q0-6 6-6h8v13L1 30z"/>
+        <path fill="#5030c4" d="M1 30 15 16l19 19H19L9 25 1 33z"/>
+        <path fill="#906fff" d="M15 16 28 3h10L20 21z"/>
+        <path fill="#6944e7" d="M15 16 28 3h-4L1 26v9h5l14-14z"/>
+      </svg>Kelvin
+      <button class="square narrow" id="closeMenu" aria-label="Close menu" data-icon="close"></button>
+    </div>
+    <div class="eyebrow">Queues</div>
+    <nav id="tabs" aria-label="Filter messages"></nav>
+    <div class="sidebar-bottom">
+      <svg class="art" viewBox="0 0 260 168" aria-hidden="true">
+        <defs>
+          <linearGradient id="flap" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#ab95fa"/><stop offset="1" stop-color="#6942e7"/></linearGradient>
+          <linearGradient id="paper" x2=".8" y2="1"><stop stop-color="white"/><stop offset=".55" stop-color="#f5f3ff"/><stop offset="1" stop-color="#c6b6ff"/></linearGradient>
+          <linearGradient id="edge" x1="0" y1="0" x2="1" y2=".7"><stop stop-color="#dccfff"/><stop offset="1" stop-color="#8061ee"/></linearGradient>
+          <linearGradient id="lip" x1="0" y1="0" x2=".9" y2=".4"><stop stop-color="#bbabff"/><stop offset="1" stop-color="#9573fa"/></linearGradient>
+          <linearGradient id="front" x1=".4" y1="0" x2=".65" y2="1"><stop stop-color="#d1c4ff"/><stop offset="1" stop-color="#9a7aff"/></linearGradient>
+          <radialGradient id="shadow"><stop stop-color="#9570fb" stop-opacity=".34"/><stop offset="1" stop-color="#987eff" stop-opacity="0"/></radialGradient>
+          <path id="star" d="M0-12Q1-1 10 0 1 1 0 12-1 1-10 0-1-1 0-12Z"/>
+        </defs>
+        <ellipse cx="132" cy="144" rx="94" ry="15" fill="url(#shadow)"/>
+        <path d="M1 126C65 104 29 53 12 84s40 51 94 0S250 77 242 48q-9-17-19 0t41 39" fill="none" stroke="#c3b4f8" stroke-dasharray="4 5" stroke-linecap="round"/>
+        <g transform="rotate(-10 130 95)">
+          <path fill="url(#flap)" d="M63 65 116 25q12-9 23-1l54 40v68q0 10-11 10H74q-11 0-11-10Z"/>
+          <g transform="rotate(17 128 86)">
+            <rect x="84" y="36" width="90" height="87" rx="9" fill="#a684ff"/>
+            <rect x="84" y="33" width="90" height="87" rx="9" fill="url(#paper)" stroke="white"/>
+            <rect x="97" y="48" width="25" height="7" rx="3.5" fill="#af98ff"/>
+            <path d="M98 65h61M98 74h48M98 83h53" stroke-width="4" stroke-linecap="round" stroke="#d4cbfb"/>
+          </g>
+          <path d="m63 64 70 45-63 32q-7-1-7-10Z" fill="url(#edge)"/>
+          <path d="m193 64-73 45 66 32q7-1 7-10Z" fill="url(#lip)"/>
+          <path d="m65 138 55-37q8-6 16 0l55 37q-2 5-11 5H76q-9 0-11-5" fill="url(#front)" stroke="#e5daff" stroke-width=".9"/>
+        </g>
+        <use href="#star" transform="translate(51 48) scale(1.12)" fill="#9c7bfa"/>
+        <use href="#star" transform="translate(70 31) scale(.58)" fill="#cbb9ff"/>
+        <use href="#star" transform="translate(213 99) scale(.95)" fill="#7954eb"/>
+        <use href="#star" transform="translate(227 86) scale(.48)" fill="#bda8fa"/>
+        <circle cx="193" cy="21" r="3" fill="#c7b7f8"/>
+      </svg>
+      <div class="progress">
+        <div class="row"><strong>Review progress</strong><span id="percent"></span></div>
+        <div class="track"><div id="fill"></div></div>
+        <div id="progress" class="muted" aria-live="polite"></div>
+      </div>
+      <button class="quiet" id="shortcuts" data-icon="keyboard">Keyboard shortcuts<kbd>?</kbd></button>
+    </div>
+  </aside>
+  <main>
+    <header class="row">
+      <button id="openMenu" class="square narrow" data-icon="menu" aria-label="Show queues" aria-controls="sidebar" aria-expanded="false"></button>
+      <h1>Inbox review</h1>
+      <div class="date row" data-icon="calendar" id="date"></div>
+      <div class="mode row" data-icon="lock">Sending off</div>
+      <div id="mobileCount" class="mobile"></div>
+      <button class="primary" id="download" aria-label="Export review" data-icon="download"><span class="export-text">Export review</span></button>
+    </header>
+    <div class="workspace">
+      <section class="inbox" aria-label="Messages">
+        <div class="find row">
+          <div class="search row grow" data-icon="search">
+            <input id="search" type="search" aria-label="Search messages" placeholder="Search messages" autocomplete="off">
+            <kbd>/</kbd>
+          </div>
+          <label class="sort row square outline" data-icon="sort" title="Sort messages">
+            <select id="sort" aria-label="Sort messages">
+              <option value="priority">Priority first</option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="pending">Pending first</option>
+            </select>
+          </label>
+        </div>
+        <div class="row queue-title"><h2 id="filterName"></h2><span id="results"></span></div>
+        <div id="list"></div>
+        <div id="empty" hidden role="status"><p>No matching messages</p><button id="reset">Clear search and filters</button></div>
+      </section>
+      <article id="detail" aria-labelledby="subject">
+        <div class="content">
+          <div class="navigator row">
+            <button class="mobile" id="back" data-icon="left">Inbox</button>
+            <span id="badge" class="badge"></span><span id="id"></span>
+            <span id="position"></span>
+            <button class="square outline" data-icon="left" aria-label="Previous message" id="prev" title="Previous message (K)"></button>
+            <button class="square outline" data-icon="right" aria-label="Next message" id="forward" title="Next message (J)"></button>
+          </div>
+          <h2 id="subject" aria-live="polite" tabindex="-1"></h2>
+          <div class="row metadata" data-icon="mail">Incoming email<span class="sep"></span><time id="received"></time></div>
+          <p id="body"></p>
+          <div id="ticket"></div>
+          <div id="links" class="row"></div>
+          <section class="callout">
+            <div id="topicIcon" class="topic-icon"></div>
+            <div><h3 id="topic"></h3><p id="reason"></p><p id="action"></p></div>
+          </section>
+          <div id="editor">
+            <div class="row"><label for="draft" class="row" data-icon="edit">Suggested reply</label><button id="resetDraft">Restore original</button></div>
+            <textarea id="draft" rows="4" aria-label="Suggested reply"></textarea>
+          </div>
+          <footer>
+            <div class="row"><h3 id="reviewHeading">Your review</h3><span id="pending"></span><button id="undo">Reset</button></div>
+            <div id="decision" role="group" aria-labelledby="reviewHeading">
+              <button class="Drafts" data-icon="check">Agree</button>
+              <button class="Review" data-icon="edit">Needs correction</button>
+              <button class="Urgent" data-icon="flag">Escalate</button>
+            </div>
+            <textarea id="note" aria-label="Correction or note" placeholder="Add a correction or note…" rows="2"></textarea>
+            <div class="end row">
+              <small>Edits stay in this tab until reload. Export your review to keep them.</small>
+              <button class="primary" id="next">Next message<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            </div>
+          </footer>
+        </div>
+      </article>
+    </div>
+  </main>
+</div>
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="row"><h2 id="helpTitle">Keyboard shortcuts</h2><button class="square" data-icon="close" id="dismiss" aria-label="Close"></button></div>
+  <div class="row">Search messages<kbd>/</kbd></div>
+  <div class="row">Next message<kbd>J</kbd></div>
+  <div class="row">Previous message<kbd>K</kbd></div>
+  <div class="row">Agree<kbd>1</kbd></div>
+  <div class="row">Needs correction<kbd>2</kbd></div>
+  <div class="row">Escalate<kbd>3</kbd></div>
+  <div class="row">Show shortcuts<kbd>?</kbd></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script id="data" type="application/json">/*REPORT*/</script>
+<script>
+const byId = id => document.getElementById(id);
+const report = JSON.parse(byId('data').textContent);
+const rows = report.messages;
+const feedback = new Map(rows.map(r => [r.id, {id:r.id, decision:'Pending', note:'', draft:r.draft}]));
+const queues = {All:'All messages', Urgent:'Urgent', Review:'Needs review', Drafts:'Drafts', Related:'Related'};
+const icons = {All:'inbox', Urgent:'urgent', Review:'clock', Drafts:'edit', Related:'link'};
+const rank = r => r.topic === 'Product safety' ? 0 : Object.keys(queues).indexOf(r.queue);
+const pending = r => feedback.get(r.id).decision === 'Pending';
+const date = new Date(report.exported_at).toLocaleDateString('en-GB', {timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'});
+const snapshot = report.exported_at.slice(11,16) + ' IST';
+const decisions = [...byId('decision').children];
+const mobile = matchMedia('(max-width:800px)');
+let filter = 'All', current, visible = [], toastTimer;
+
+function element(tag, text, cls='') {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  return el;
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const use = document.createElementNS(svg.namespaceURI,'use');
+  use.setAttribute('href','#i-' + name);
+  svg.append(use);
+  svg.setAttribute('class','icon');
+  svg.setAttribute('aria-hidden','true');
+  return svg;
+}
+function notify(text) {
+  const toast = byId('toast');
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.hidden = true, 2600);
+}
+const mark = document.querySelector('.brand>svg').cloneNode(true);
+mark.id = 'mobileLogo';
+mark.classList.add('narrow');
+document.querySelector('h1').before(mark);
+byId('date').textContent = date;
+byId('date').title = 'Ticket snapshot at ' + snapshot;
+document.querySelectorAll('[data-icon]').forEach(el => el.prepend(icon(el.dataset.icon)));
+
+function menu(open) {
+  document.body.classList.toggle('menu',open);
+  document.querySelector('main').inert = open;
+  byId('openMenu').setAttribute('aria-expanded',open);
+  if (open) byId('closeMenu').focus();
+  else if (byId('sidebar').contains(document.activeElement)) byId('openMenu').focus();
+}
+function toList() {
+  document.body.classList.remove('reading');
+  if (mobile.matches) {
+    const item = byId('list').querySelector('[aria-current=true]');
+    item?.focus({preventScroll:true});
+    item?.scrollIntoView({block:'nearest'});
+  }
+}
+byId('openMenu').onclick = () => menu(true);
+byId('shade').onclick = byId('closeMenu').onclick = () => menu(false);
+byId('back').onclick = toList;
+matchMedia('(max-width:1040px)').onchange = () => menu(false);
+mobile.onchange = toList;
+
+for (const [name,label] of Object.entries(queues)) {
+  const button = element('button',label,name);
+  button.prepend(icon(icons[name]));
+  button.append(element('span',name === 'All' ? rows.length : report.counts[name] || 0));
+  button.onclick = () => {
+    menu(false);
+    filter = name;
+    byId('search').value = '';
+    render();
+    toList();
+  };
+  byId('tabs').append(button);
+}
+function progress() {
+  const done = rows.filter(r => !pending(r)).length;
+  const percent = Math.round(100 * done / (rows.length || 1)) + '%';
+  byId('progress').textContent = done + ' of ' + rows.length + ' reviewed';
+  byId('mobileCount').textContent = done + '/' + rows.length + ' reviewed';
+  byId('percent').textContent = percent;
+  byId('fill').style.width = percent;
+  document.querySelector('header').style.setProperty('--progress',percent);
+}
+function showDecision() {
+  const value = feedback.get(current.id).decision;
+  for (const button of decisions) button.setAttribute('aria-pressed',button.textContent === value);
+  byId('undo').hidden = pending(current);
+  byId('pending').textContent = pending(current) ? 'Pending' : 'Reviewed';
+  byId('list').querySelector('[aria-current=true] .status').hidden = pending(current);
+  progress();
+}
+function review(value) {
+  feedback.get(current.id).decision = value;
+  if (byId('sort').value === 'pending') render(current.id,true);
+  else showDecision();
+}
+decisions.forEach(button => button.onclick = () => review(button.textContent));
+byId('undo').onclick = () => review('Pending');
+
+function showTicket(row) {
+  const ticket = byId('ticket');
+  const t = row.ticket;
+  ticket.className = t ? '' : 'no-match';
+  if (t) {
+    const fields = [['Ticket',row.reference], ['Product',t.product],
+      ['Status',t.status.replaceAll('_',' ')], ['Visit',t.visit_date ? t.visit_date + ' · ' + (t.slot || 'No slot') : 'No date listed']];
+    ticket.replaceChildren(...fields.map(([label,value]) => {
+      const field = element('div','');
+      field.append(element('small',label),value);
+      return field;
+    }));
+    ticket.append(element('small','Ticket snapshot at ' + snapshot));
+  } else {
+    ticket.replaceChildren(icon('ticket'),row.reference ? row.reference + ' · No verified match' : 'No verified ticket linked');
+  }
+  const links = byId('links');
+  links.hidden = !row.related.length;
+  links.replaceChildren(icon('link'),'Same reference · verify sender');
+  for (const id of row.related) {
+    const link = element('button',id);
+    link.onclick = () => { filter = 'All'; byId('search').value = ''; render(id); };
+    links.append(link);
+  }
+}
+function show(row, keepScroll=false) {
+  current = row;
+  byId('detail').hidden = !row;
+  byId('empty').hidden = !!row;
+  byId('list').hidden = !row;
+  if (!row) { toList(); return; }
+  const index = visible.indexOf(row);
+  for (const item of byId('list').children) item.setAttribute('aria-current',item.dataset.id === row.id);
+  byId('detail').className = row.queue;
+  byId('position').textContent = (index + 1) + ' of ' + visible.length;
+  byId('prev').disabled = index === 0;
+  byId('forward').disabled = index === visible.length - 1;
+  byId('next').hidden = visible.length < 2;
+  for (const field of ['id','subject','body','topic','reason','action']) byId(field).textContent = row[field];
+  byId('badge').textContent = row.queue === 'Drafts' ? 'Draft' : queues[row.queue];
+  byId('received').textContent = date + ' at ' + row.received.slice(11,16) + ' IST';
+  byId('topicIcon').replaceChildren(icon(icons[row.queue]));
+  showTicket(row);
+  byId('editor').hidden = row.draft === null;
+  for (const key of ['note','draft']) byId(key).value = feedback.get(row.id)[key] || '';
+  byId('resetDraft').hidden = feedback.get(row.id).draft === row.draft;
+  showDecision();
+  if (!keepScroll) {
+    byId('detail').scrollTop = 0;
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      byId('subject').animate([{opacity:.5, transform:'translateY(3px)'},{opacity:1, transform:'none'}],{duration:160});
+    }
+  }
+}
+function messageItem(row) {
+  const button = element('button','', 'item ' + row.queue);
+  button.dataset.id = row.id;
+  const title = element('div','','row');
+  title.append(element('strong',row.subject),element('time',row.received.slice(11,16)));
+  const state = element('span','','status');
+  state.title = 'Reviewed';
+  state.setAttribute('aria-label','Reviewed');
+  state.hidden = pending(row);
+  state.append(icon('check'));
+  const meta = element('div','','row');
+  meta.append(element('span',row.topic,'badge'),element('span',row.reference || row.id,'ref'),state);
+  button.append(title,element('div',row.body,'preview'),meta);
+  button.onclick = () => {
+    show(row);
+    if (mobile.matches) {
+      document.body.classList.add('reading');
+      byId('back').focus({preventScroll:true});
+    }
+  };
+  return button;
+}
+function render(id, keepScroll=false) {
+  const term = byId('search').value.trim().toLowerCase();
+  const sort = byId('sort').value;
+  const order = {
+    priority: (a,b) => rank(a) - rank(b),
+    newest: (a,b) => b.received.localeCompare(a.received),
+    oldest: (a,b) => a.received.localeCompare(b.received),
+    pending: (a,b) => Number(pending(b)) - Number(pending(a)) || rank(a) - rank(b)
+  };
+  visible = rows.filter(r => (filter === 'All' || r.queue === filter) &&
+    [r.id,r.reference,r.subject,r.topic,r.body].join(' ').toLowerCase().includes(term)).sort(order[sort]);
+  for (const button of byId('tabs').children) button.setAttribute('aria-pressed',button.className === filter);
+  byId('filterName').textContent = queues[filter];
+  byId('results').textContent = visible.length + (visible.length === 1 ? ' message' : ' messages');
+  const list = byId('list');
+  list.replaceChildren(...visible.map(messageItem));
+  show(visible.find(r => r.id === id) || visible[0],keepScroll);
+  const selected = list.querySelector('[aria-current=true]');
+  if (id) selected?.scrollIntoView({block:'nearest'});
+  else list.scrollTop = 0;
+}
+for (const key of ['note','draft']) {
+  byId(key).oninput = event => {
+    const entry = feedback.get(current.id);
+    entry[key] = event.target.value;
+    byId('resetDraft').hidden = entry.draft === current.draft;
+  };
+}
+byId('resetDraft').onclick = () => {
+  byId('draft').value = feedback.get(current.id).draft = current.draft;
+  byId('resetDraft').hidden = true;
+};
+function move(step) {
+  if (visible.length < 2) return;
+  const index = visible.indexOf(current) + step;
+  if (index < 0) return;
+  const next = byId('sort').value === 'pending' && step > 0 && !pending(current)
+    ? visible.find(pending) : null;
+  show(next || visible[index % visible.length]);
+  byId('list').querySelector('[aria-current=true]').scrollIntoView({block:'nearest'});
+}
+byId('next').onclick = byId('forward').onclick = () => move(1);
+byId('prev').onclick = () => move(-1);
+byId('reset').onclick = () => byId('tabs').firstElementChild.click();
+byId('search').oninput = byId('sort').onchange = () => render();
+byId('shortcuts').onclick = () => byId('help').showModal();
+byId('dismiss').onclick = () => byId('help').close();
+document.addEventListener('keydown', event => {
+  if (byId('help').open || event.ctrlKey || event.altKey || event.metaKey) return;
+  if (document.body.classList.contains('menu')) {
+    if (event.key === 'Escape') menu(false);
+    return;
+  }
+  if (event.target.matches('input,textarea,select') || event.isComposing) return;
+  if (event.key === '/') { event.preventDefault(); toList(); byId('search').focus(); }
+  if (event.key === '?') byId('help').showModal();
+  if (event.key === 'Escape') toList();
+  if (!current || (mobile.matches && !document.body.classList.contains('reading'))) return;
+  if (event.key === 'j') move(1);
+  if (event.key === 'k') move(-1);
+  if (['1','2','3'].includes(event.key)) decisions[Number(event.key)-1].click();
+});
+byId('download').onclick = () => {
+  const blob = new Blob([JSON.stringify({snapshot:report.exported_at,reviews:[...feedback.values()]},null,2)], {type:'application/json'});
+  const link = element('a','');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'kelvin-review.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href),1000);
+  notify('Review exported · ' + rows.length + ' messages');
+};
+render();
+</script>
+</body>
+</html>
